@@ -1,0 +1,80 @@
+import { Router } from "express";
+import { uploadImageMiddleware } from "../middleware/upload.middleware.js";
+import {
+  decodeLabReportImage,
+  decodePrescriptionImage,
+} from "../services/gemini.service.js";
+import { historyStore } from "../services/history.service.js";
+import { AppError } from "../utils/errors.js";
+
+export const decodeRouter = Router();
+
+function shouldAutoSave(saveParam: unknown): boolean {
+  return saveParam === "true" || saveParam === "1";
+}
+
+decodeRouter.post(
+  "/prescription",
+  uploadImageMiddleware.single("image"),
+  async (req, res, next) => {
+    try {
+      if (!req.file) {
+        throw new AppError(
+          400,
+          "MISSING_IMAGE",
+          'No image uploaded. Send a multipart/form-data request with field "image".',
+          "অনুগ্রহ করে প্রেসক্রিপশনের একটি ছবি আপলোড করুন।"
+        );
+      }
+
+      const result = await decodePrescriptionImage(
+        req.file.buffer,
+        req.file.mimetype
+      );
+
+      if (shouldAutoSave(req.query.save)) {
+        historyStore.save(result);
+      }
+
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+decodeRouter.post(
+  "/lab-report",
+  uploadImageMiddleware.single("image"),
+  async (req, res, next) => {
+    try {
+      if (!req.file) {
+        throw new AppError(
+          400,
+          "MISSING_IMAGE",
+          'No image uploaded. Send a multipart/form-data request with field "image".',
+          "অনুগ্রহ করে ল্যাব রিপোর্টের একটি ছবি আপলোড করুন।"
+        );
+      }
+
+      const result = await decodeLabReportImage(
+        req.file.buffer,
+        req.file.mimetype
+      );
+
+      if (shouldAutoSave(req.query.save)) {
+        historyStore.save(result);
+      }
+
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

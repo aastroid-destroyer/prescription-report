@@ -1,0 +1,45 @@
+import cors from "cors";
+import express from "express";
+import { env } from "./config/env.js";
+import { errorMiddleware } from "./middleware/error.middleware.js";
+import { decodeRouter } from "./routes/decode.route.js";
+import { healthRouter } from "./routes/health.route.js";
+import { historyRouter } from "./routes/history.route.js";
+import { privacyRouter } from "./routes/privacy.route.js";
+
+export function createApp() {
+  const app = express();
+
+  const allowedOrigins = env.CORS_ORIGIN.split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  app.use(
+    cors({
+      origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
+      credentials: true,
+    })
+  );
+
+  app.use(express.json({ limit: "10mb" }));
+
+  app.use("/api/health", healthRouter);
+  app.use("/api/decode", decodeRouter);
+  app.use("/api/privacy", privacyRouter);
+  app.use("/api/history", historyRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({
+      success: false,
+      error: {
+        code: "NOT_FOUND",
+        message: "API route not found.",
+        messageBn: "অনুরোধকৃত API ঠিকানা পাওয়া যায়নি।",
+      },
+    });
+  });
+
+  app.use(errorMiddleware);
+
+  return app;
+}
