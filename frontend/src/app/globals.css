@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-bangla), var(--font-sans-en), system-ui, sans-serif;
+  --font-heading: var(--font-bangla), var(--font-sans-en), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Explicit 60-30-10 Brand Tokens */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-sky-brand: #38BDF8;
+  --color-sky-tint: #E0F2FE;
+  --color-sky-border: #BAE6FD;
+  --color-sky-strong: #0284C7;
+  --color-sky-deep: #0369A1;
+  --color-scarlet: #DC2626;
+  --color-scarlet-hover: #B91C1C;
+  --color-scarlet-tint: #FEF2F2;
+  --color-scarlet-border: #FECACA;
+  --color-slate-ink: #0F172A;
+  --color-slate-muted: #475569;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  /* 60% Cloud White Canvas & Pure White Elevated Surfaces */
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+
+  /* 10% Scarlet Red — Strictly Primary CTA & Focal/Destructive States */
+  --primary: #DC2626;
+  --primary-foreground: #FFFFFF;
+  --destructive: #DC2626;
+
+  /* 30% Sky Blue — Navigation, Secondary Actions, Info Surfaces */
+  --secondary: #E0F2FE;
+  --secondary-foreground: #0F172A;
+  --accent: #E0F2FE;
+  --accent-foreground: #0F172A;
+
+  /* Crisp Neutrals */
+  --muted: #F1F5F9;
+  --muted-foreground: #475569;
+  --border: #E2E8F0;
+  --input: #CBD5E1;
+  --ring: #0284C7;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans scroll-smooth;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#E0F2FE] selection:text-[#0F172A];
+  }
+}
+
+.large-text-mode {
+  font-size: 112.5%;
+}
+
+.large-text-mode p,
+.large-text-mode td,
+.large-text-mode li {
+  line-height: 1.72;
+}
+
+@keyframes waveBar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-wave-bar {
+  animation: waveBar 0.85s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@keyframes subtleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: subtleFadeUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up,
+  .animate-wave-bar {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-clean {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+}

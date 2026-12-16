@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { Router } from "express";
 import { uploadImageMiddleware } from "../middleware/upload.middleware.js";
 import {
@@ -17,6 +18,7 @@ decodeRouter.post(
   "/prescription",
   uploadImageMiddleware.single("image"),
   async (req, res, next) => {
+    const startedAt = performance.now();
     try {
       if (!req.file) {
         throw new AppError(
@@ -33,15 +35,27 @@ decodeRouter.post(
       );
 
       if (shouldAutoSave(req.query.save)) {
-        historyStore.save(result);
+        await historyStore.save(result);
       }
 
+      metric("decode.completed", 1, {
+        documentType: "prescription",
+        outcome: "success",
+      });
       res.json({
         success: true,
         data: result,
       });
     } catch (err) {
+      metric("decode.completed", 1, {
+        documentType: "prescription",
+        outcome: "error",
+      });
       next(err);
+    } finally {
+      metric("decode.duration_ms", performance.now() - startedAt, {
+        documentType: "prescription",
+      });
     }
   }
 );
@@ -50,6 +64,7 @@ decodeRouter.post(
   "/lab-report",
   uploadImageMiddleware.single("image"),
   async (req, res, next) => {
+    const startedAt = performance.now();
     try {
       if (!req.file) {
         throw new AppError(
@@ -66,15 +81,27 @@ decodeRouter.post(
       );
 
       if (shouldAutoSave(req.query.save)) {
-        historyStore.save(result);
+        await historyStore.save(result);
       }
 
+      metric("decode.completed", 1, {
+        documentType: "lab_report",
+        outcome: "success",
+      });
       res.json({
         success: true,
         data: result,
       });
     } catch (err) {
+      metric("decode.completed", 1, {
+        documentType: "lab_report",
+        outcome: "error",
+      });
       next(err);
+    } finally {
+      metric("decode.duration_ms", performance.now() - startedAt, {
+        documentType: "lab_report",
+      });
     }
   }
 );

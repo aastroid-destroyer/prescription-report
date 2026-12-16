@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/functions": "^4.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

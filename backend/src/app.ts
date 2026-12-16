@@ -11,12 +11,31 @@ import {
 import { historyRouter } from "./routes/history.route.js";
 import { ttsRouter } from "./routes/tts.route.js";
 
+function buildAllowedOrigins(): string[] {
+  const origins = new Set(
+    env.CORS_ORIGIN.split(",")
+      .map((o) => o.trim())
+      .filter(Boolean)
+  );
+
+  for (const host of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    const trimmed = host?.trim();
+    if (trimmed) {
+      origins.add(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    }
+  }
+
+  return Array.from(origins);
+}
+
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = env.CORS_ORIGIN.split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = buildAllowedOrigins();
 
   app.use(
     cors({

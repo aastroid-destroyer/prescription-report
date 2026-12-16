@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { ZodError } from "zod";
 import { uploadScreeningImagesMiddleware } from "../middleware/upload.middleware.js";
@@ -40,6 +41,7 @@ async function handleScreenHematology(
   res: Response,
   next: NextFunction
 ): Promise<void> {
+  const startedAt = performance.now();
   try {
     const parsed = HematoScanRequestSchema.parse(parsePayload(req));
 
@@ -64,8 +66,13 @@ async function handleScreenHematology(
       images,
     });
 
+    metric("hematoscan.screened", 1, {
+      outcome: "success",
+      tier: result.overallTier,
+    });
     res.json({ success: true, data: result });
   } catch (err) {
+    metric("hematoscan.screened", 1, { outcome: "error" });
     if (err instanceof ZodError) {
       next(
         new AppError(
@@ -78,6 +85,8 @@ async function handleScreenHematology(
       return;
     }
     next(err);
+  } finally {
+    metric("hematoscan.duration_ms", performance.now() - startedAt);
   }
 }
 
