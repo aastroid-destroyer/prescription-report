@@ -30,6 +30,7 @@ import {
 const FALLBACK_MODELS = [
   "gemini-3-flash-preview",
   "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
   "gemini-3.5-flash",
 ];
 
@@ -79,10 +80,16 @@ function extractErrorMeta(err: unknown): {
 function isRetryableModelError(err: unknown): boolean {
   const { status, name, message } = extractErrorMeta(err);
   if (name === "AbortError" || name === "TimeoutError") return true;
-  if (status === 404 || status === 503 || status === 504 || status === 400) {
+  if (
+    status === 429 ||
+    status === 404 ||
+    status === 503 ||
+    status === 504 ||
+    status === 400
+  ) {
     return true;
   }
-  return /404|503|high demand|not found|no longer available|aborted|timeout/i.test(
+  return /429|quota|rate limit|resource_exhausted|404|503|high demand|not found|no longer available|aborted|timeout/i.test(
     message
   );
 }
