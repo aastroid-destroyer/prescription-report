@@ -4,7 +4,15 @@ import { env } from "./config/env.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { decodeRouter } from "./routes/decode.route.js";
 import { healthRouter } from "./routes/health.route.js";
+import {
+  hematoscanRouter,
+  screenHematologyHandlers,
+} from "./routes/hematoscan.route.js";
 import { historyRouter } from "./routes/history.route.js";
+import {
+  checkMedicineHandlers,
+  medisafeRouter,
+} from "./routes/medisafe.route.js";
 import { ttsRouter } from "./routes/tts.route.js";
 
 export function createApp() {
@@ -27,6 +35,10 @@ export function createApp() {
   app.use("/api/decode", decodeRouter);
   app.use("/api/history", historyRouter);
   app.use("/api/tts", ttsRouter);
+  app.use("/api/medisafe", medisafeRouter);
+  app.post("/api/check-medicine", ...checkMedicineHandlers);
+  app.use("/api/hematoscan", hematoscanRouter);
+  app.post("/api/screen-hematology", ...screenHematologyHandlers);
 
   app.use((_req, res) => {
     res.status(404).json({
