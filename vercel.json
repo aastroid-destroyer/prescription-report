@@ -1,12 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
   "services": {
     "frontend": {
       "root": "frontend"
     },
     "backend": {
       "root": "backend",
-      "entrypoint": "src/index.ts"
+      "framework": "express"
     }
   },
   "rewrites": [
