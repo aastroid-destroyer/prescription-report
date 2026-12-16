@@ -3,7 +3,7 @@
 > Generated using `ui-ux-pro-max` clinical & accessibility design principles combined with the project's **60-30-10 Cloud White / Sky Blue / Scarlet Red** high-contrast specification.
 
 ## 1. Visual Direction & Aesthetic Principles
-- **Product Domain**: Clinical Healthcare Assistant — Bangla Prescription Decoder, Lab Report Analyzer, Drug Safety Checker (MediSafe BD), and Anemia/Jaundice Colorimetry Screening (HematoScan BD).
+- **Product Domain**: Clinical Healthcare Assistant — Bangla Prescription Decoder, Lab Report Analyzer, and Anemia/Jaundice Colorimetry Screening (HematoScan BD).
 - **Style Synthesis**: **Minimalism & Swiss Clinical Style + Accessible & Ethical** (from `ui-ux-pro-max` `Medical Clinic`, `Medication & Pill Reminder`, and `Patient Portal / Health Records` profiles).
 - **Aesthetic Pillars**:
   - Airy, crisp, modern clinical clarity with generous whitespace (`space-y-6`, `p-5 sm:p-7`, `gap-5`).
@@ -54,7 +54,7 @@
 | `--muted-foreground` | `#475569` | 7.58:1 / 7.25:1 (AAA) | Secondary labels, helper copy, timestamps, metadata |
 
 ### Clinical Triage Semantics (Medical Results Only)
-Used **exclusively** for clinical status meaning (Lab Normal vs Abnormal, MediSafe Traffic-Light GREEN/YELLOW/RED, HematoScan Gauges) — never for navigation or decorative UI chrome:
+Used **exclusively** for clinical status meaning (Lab Normal vs Abnormal, HematoScan Gauges) — never for navigation or decorative UI chrome:
 - **Safe / Normal (GREEN)**: `#059669` accent, `#ECFDF5` surface, `#A7F3D0` border, `#065F46` text (7.45:1 on `#ECFDF5`).
 - **Caution / Moderate / Low-Confidence (YELLOW)**: `#D97706` accent, `#FFFBEB` surface, `#FDE68A` border, `#92400E` text (7.12:1 on `#FFFBEB`).
 - **High Risk / Critical / Abnormal High (RED)**: Unified with Scarlet Red (`#DC2626`, `#FEF2F2`, `#FECACA`, `#991B1B`).

@@ -6,10 +6,6 @@ import {
   LAB_REPORT_USER_PROMPT,
 } from "../prompts/labReport.prompt.js";
 import {
-  BLISTER_OCR_SYSTEM_INSTRUCTION,
-  BLISTER_OCR_USER_PROMPT,
-} from "../prompts/blisterPack.prompt.js";
-import {
   PRESCRIPTION_SYSTEM_INSTRUCTION,
   PRESCRIPTION_USER_PROMPT,
 } from "../prompts/prescription.prompt.js";
@@ -19,12 +15,6 @@ import {
   type LabReportResult,
   type PrescriptionResult,
 } from "../schemas/medical.schema.js";
-import {
-  AiFallbackAssessmentSchema,
-  BlisterOcrExtractionSchema,
-  type AiFallbackAssessment,
-  type BlisterOcrExtraction,
-} from "../schemas/medisafe.schema.js";
 import { HEMATOSCAN_SYSTEM_INSTRUCTION } from "../prompts/hematoscan.prompt.js";
 import {
   HEMATO_AI_JSON_SCHEMA,
@@ -304,19 +294,6 @@ export async function decodeLabReportImage(
   return applyLabReportGuardrails(data, modelUsed);
 }
 
-export async function extractBlisterPackFromImage(
-  buffer: Buffer,
-  mimeType: string
-): Promise<{ data: BlisterOcrExtraction; modelUsed: string }> {
-  return extractStructuredFromImage({
-    buffer,
-    mimeType,
-    systemInstruction: BLISTER_OCR_SYSTEM_INSTRUCTION,
-    userPrompt: BLISTER_OCR_USER_PROMPT,
-    zodSchema: BlisterOcrExtractionSchema,
-  });
-}
-
 export async function runHematoScanVisionAnalysis(params: {
   images: InlineImage[];
   userPrompt: string;
@@ -328,86 +305,4 @@ export async function runHematoScanVisionAnalysis(params: {
     zodSchema: HematoAiAssessmentSchema,
     responseJsonSchema: HEMATO_AI_JSON_SCHEMA,
   });
-}
-
-async function callTextModelOnce(params: {
-  ai: GoogleGenAI;
-  model: string;
-  prompt: string;
-  useMinimalThinking: boolean;
-}) {
-  return params.ai.models.generateContent({
-    model: params.model,
-    contents: [
-      {
-        role: "user",
-        parts: [{ text: params.prompt }],
-      },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      temperature: 0.1,
-      ...(params.useMinimalThinking
-        ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } }
-        : {}),
-      abortSignal: AbortSignal.timeout(MODEL_ATTEMPT_TIMEOUT_MS),
-    },
-  });
-}
-
-export async function runGeminiDrugFallbackCheck(
-  prompt: string
-): Promise<{ data: AiFallbackAssessment; modelUsed: string }> {
-  const ai = getGeminiClient();
-  const models = getCandidateModels();
-  let lastErr: unknown;
-
-  for (let i = 0; i < models.length; i += 1) {
-    const modelName = models[i];
-    try {
-      let response;
-      try {
-        response = await callTextModelOnce({
-          ai,
-          model: modelName,
-          prompt,
-          useMinimalThinking: true,
-        });
-      } catch (firstErr) {
-        const meta = extractErrorMeta(firstErr);
-        if (meta.status === 400 && /thinking/i.test(meta.message)) {
-          response = await callTextModelOnce({
-            ai,
-            model: modelName,
-            prompt,
-            useMinimalThinking: false,
-          });
-        } else {
-          throw firstErr;
-        }
-      }
-
-      const rawText = response.text;
-      if (!rawText) {
-        throw new Error("Gemini returned an empty fallback response.");
-      }
-
-      const parsedJson = JSON.parse(stripMarkdownJsonFence(rawText)) as unknown;
-      return {
-        data: AiFallbackAssessmentSchema.parse(parsedJson),
-        modelUsed: modelName,
-      };
-    } catch (err) {
-      lastErr = err;
-      const hasNext = i < models.length - 1;
-      if (isRetryableModelError(err) && hasNext) {
-        continue;
-      }
-      break;
-    }
-  }
-
-  throw lastErr instanceof Error
-    ? lastErr
-    : new Error("Gemini fallback check failed.");
 }
