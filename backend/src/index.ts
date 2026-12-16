@@ -1,9 +1,7 @@
-import { createApp } from "./app.js";
+import app from "./app.js";
 import { env } from "./config/env.js";
 import { isGeminiConfigured } from "./services/gemini.service.js";
 import { getStorageInfo } from "./services/history.service.js";
-
-const app = createApp();
 
 if (!process.env.VERCEL) {
   const storage = getStorageInfo();
