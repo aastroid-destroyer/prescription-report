@@ -170,7 +170,7 @@ function buildFallbackPrescriptionVoiceSummary(
 
 export function applyPrescriptionGuardrails(
   raw: RawPrescriptionExtraction,
-  processedBy: "gemini-2.5-flash" | "ollama-gemma" = "gemini-2.5-flash"
+  processedBy: string = "gemini-3.5-flash"
 ): PrescriptionResult {
   const dailySchedule: DailySchedule = {
     morning: [],
@@ -371,7 +371,7 @@ function buildFallbackLabVoiceSummary(
 
 export function applyLabReportGuardrails(
   raw: RawLabReportExtraction,
-  processedBy: "gemini-2.5-flash" | "ollama-gemma" = "gemini-2.5-flash"
+  processedBy: string = "gemini-3.5-flash"
 ): LabReportResult {
   const tests: LabTestItem[] = raw.tests.map((item) => {
     const testName = item.testName.trim() || "[অস্পষ্ট পরীক্ষা]";

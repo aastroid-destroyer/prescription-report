@@ -112,7 +112,7 @@ export const PrescriptionResultSchema = z.object({
   voiceSummaryBn: z.string(),
   disclaimerBn: z.string(),
   disclaimerEn: z.string(),
-  processedBy: z.enum(["gemini-2.5-flash", "ollama-gemma"]),
+  processedBy: z.string().min(1),
 });
 export type PrescriptionResult = z.infer<typeof PrescriptionResultSchema>;
 
@@ -173,7 +173,7 @@ export const LabReportResultSchema = z.object({
   voiceSummaryBn: z.string(),
   disclaimerBn: z.string(),
   disclaimerEn: z.string(),
-  processedBy: z.enum(["gemini-2.5-flash", "ollama-gemma"]),
+  processedBy: z.string().min(1),
 });
 export type LabReportResult = z.infer<typeof LabReportResultSchema>;
 
