@@ -12,4 +12,26 @@ STRICT CLINICAL SAFETY & ANTI-HALLUCINATION RULES:
 5. Write voiceSummaryBn in natural, easy-to-understand Bangla with short sentences separated by "।" so an elderly patient can listen clearly via text-to-speech.
 6. Only include generalAdviceBn if non-drug advice is actually written on the prescription (e.g., rest, drink water, follow-up date). Do not invent advice.`;
 
-export const PRESCRIPTION_USER_PROMPT = `Extract all prescribed medicines, dosages, meal timings, durations, and any written non-drug advice from this prescription image into the required JSON schema. Be strictly conservative on legibility: mark unclear handwriting with confidence "low" and low confidenceScore.`;
+export const PRESCRIPTION_USER_PROMPT = `Extract all prescribed medicines, dosages, meal timings, durations, and any written non-drug advice from this prescription image.
+Be strictly conservative on legibility: mark unclear handwriting with confidence "low" and confidenceScore below 0.45.
+
+Return ONLY valid JSON matching this exact structure (no markdown, no extra text):
+{
+  "medicines": [
+    {
+      "name": "string (medicine name with prefix e.g. Tab. Napa, or [অস্পষ্ট] if illegible)",
+      "genericName": "string or null",
+      "strength": "string or null (e.g. 500mg)",
+      "rawDosage": "string (e.g. 1+0+1, ১+০+১, BD, HS)",
+      "schedule": { "morning": 0, "noon": 0, "night": 0 },
+      "mealTiming": "before_meal | after_meal | with_meal | anytime | unknown",
+      "durationText": "string",
+      "durationBn": "string",
+      "purposeSimpleBn": "string (1 short plain Bangla sentence)",
+      "confidence": "high | medium | low",
+      "confidenceScore": 0.0
+    }
+  ],
+  "generalAdviceBn": ["string"],
+  "voiceSummaryBn": "string (natural Bangla summary with sentences separated by ।)"
+}`;

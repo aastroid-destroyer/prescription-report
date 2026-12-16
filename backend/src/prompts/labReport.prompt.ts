@@ -10,4 +10,27 @@ STRICT CLINICAL SAFETY & ANTI-HALLUCINATION RULES:
 4. If any test name, patient value, or reference range is blurry, cut off, or ambiguous, DO NOT guess — set confidence to "low" and confidenceScore below 0.45.
 5. Write overallSummaryBn and voiceSummaryBn in clear, calm Bangla using short sentences separated by "।" suitable for Bangla text-to-speech.`;
 
-export const LAB_REPORT_USER_PROMPT = `Extract all diagnostic lab test names, patient values, units, reference ranges, and plain Bangla explanations from this lab report image into the required JSON schema. Do not guess blurry or unreadable numbers.`;
+export const LAB_REPORT_USER_PROMPT = `Extract all diagnostic lab test names, patient values, units, reference ranges, and plain Bangla explanations from this lab report image. Do not guess blurry or unreadable numbers.
+
+Return ONLY valid JSON matching this exact structure (no markdown, no extra text):
+{
+  "reportCategory": "string (e.g. Blood Glucose / CBC / Lipid Profile)",
+  "tests": [
+    {
+      "testName": "string",
+      "testNameBn": "string",
+      "patientValueRaw": "string",
+      "patientValueNum": 0,
+      "unit": "string",
+      "referenceRangeText": "string",
+      "refMin": 0,
+      "refMax": 0,
+      "status": "normal | high | low | critical | unknown",
+      "plainBanglaExplanation": "string (1-2 simple Bangla sentences)",
+      "confidence": "high | medium | low",
+      "confidenceScore": 0.0
+    }
+  ],
+  "overallSummaryBn": "string",
+  "voiceSummaryBn": "string (natural Bangla summary with sentences separated by ।)"
+}`;

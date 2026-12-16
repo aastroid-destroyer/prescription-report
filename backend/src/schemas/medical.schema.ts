@@ -183,20 +183,6 @@ export const DecodedDocumentResultSchema = z.discriminatedUnion("documentType", 
 ]);
 export type DecodedDocumentResult = z.infer<typeof DecodedDocumentResultSchema>;
 
-export const PrivacySummarizeRequestSchema = z
-  .object({
-    type: z.enum(["prescription", "lab_report"]),
-    extractedData: z.record(z.string(), z.unknown()).optional(),
-    rawText: z.string().trim().min(1).optional(),
-  })
-  .refine(
-    (data) => Boolean(data.extractedData || data.rawText),
-    "Either extractedData or rawText must be provided."
-  );
-export type PrivacySummarizeRequest = z.infer<
-  typeof PrivacySummarizeRequestSchema
->;
-
 export const SaveHistoryRequestSchema = DecodedDocumentResultSchema;
 
 export const prescriptionGeminiSchema: Schema = {

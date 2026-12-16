@@ -5,7 +5,6 @@ import { errorMiddleware } from "./middleware/error.middleware.js";
 import { decodeRouter } from "./routes/decode.route.js";
 import { healthRouter } from "./routes/health.route.js";
 import { historyRouter } from "./routes/history.route.js";
-import { privacyRouter } from "./routes/privacy.route.js";
 import { ttsRouter } from "./routes/tts.route.js";
 
 export function createApp() {
@@ -26,7 +25,6 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/decode", decodeRouter);
-  app.use("/api/privacy", privacyRouter);
   app.use("/api/history", historyRouter);
   app.use("/api/tts", ttsRouter);
 

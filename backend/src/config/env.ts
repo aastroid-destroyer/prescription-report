@@ -5,8 +5,6 @@ export interface AppEnv {
   CORS_ORIGIN: string;
   GEMINI_API_KEY: string;
   GEMINI_MODEL: string;
-  OLLAMA_URL: string;
-  OLLAMA_MODEL: string;
   SQLITE_PATH: string;
 }
 
@@ -20,8 +18,6 @@ export const env: AppEnv = {
   PORT: parsePort(process.env.PORT, 5000),
   CORS_ORIGIN: process.env.CORS_ORIGIN?.trim() || "http://localhost:3000",
   GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() || "",
-  GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash",
-  OLLAMA_URL: (process.env.OLLAMA_URL?.trim() || "http://localhost:11434").replace(/\/+$/, ""),
-  OLLAMA_MODEL: process.env.OLLAMA_MODEL?.trim() || "gemma3:4b",
+  GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || "gemini-3-flash-preview",
   SQLITE_PATH: process.env.SQLITE_PATH?.trim() || "./data/rxbangla.db",
 };

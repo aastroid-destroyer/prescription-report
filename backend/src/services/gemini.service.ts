@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Schema } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { z } from "zod";
 import { env } from "../config/env.js";
 import {
@@ -12,8 +12,6 @@ import {
 import {
   RawLabReportExtractionSchema,
   RawPrescriptionExtractionSchema,
-  labReportGeminiSchema,
-  prescriptionGeminiSchema,
   type LabReportResult,
   type PrescriptionResult,
 } from "../schemas/medical.schema.js";
@@ -22,6 +20,14 @@ import {
   applyLabReportGuardrails,
   applyPrescriptionGuardrails,
 } from "./guardrails.service.js";
+
+const FALLBACK_MODELS = [
+  "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash",
+];
+
+const MODEL_ATTEMPT_TIMEOUT_MS = 22000;
 
 export function isGeminiConfigured(): boolean {
   return Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY.length > 0);
@@ -45,24 +51,71 @@ function stripMarkdownJsonFence(text: string): string {
   return fenced ? fenced[1].trim() : trimmed;
 }
 
-const FALLBACK_MODELS = [
-  "gemini-3.5-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-flash-latest",
-];
-
 function getCandidateModels(): string[] {
   const candidates = [env.GEMINI_MODEL, ...FALLBACK_MODELS];
   return Array.from(new Set(candidates.filter(Boolean)));
 }
 
-function isModelNotFoundError(err: unknown): boolean {
+function extractErrorMeta(err: unknown): {
+  status?: number;
+  name: string;
+  message: string;
+} {
   const status =
     typeof err === "object" && err !== null && "status" in err
       ? Number((err as { status?: unknown }).status)
       : undefined;
+  const name = err instanceof Error ? err.name : "Error";
   const message = err instanceof Error ? err.message : String(err);
-  return status === 404 || /404|not found|no longer available/i.test(message);
+  return { status, name, message };
+}
+
+function isRetryableModelError(err: unknown): boolean {
+  const { status, name, message } = extractErrorMeta(err);
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  if (status === 404 || status === 503 || status === 504 || status === 400) {
+    return true;
+  }
+  return /404|503|high demand|not found|no longer available|aborted|timeout/i.test(
+    message
+  );
+}
+
+async function callModelOnce(params: {
+  ai: GoogleGenAI;
+  model: string;
+  buffer: Buffer;
+  mimeType: string;
+  systemInstruction: string;
+  userPrompt: string;
+  useMinimalThinking: boolean;
+}) {
+  return params.ai.models.generateContent({
+    model: params.model,
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            inlineData: {
+              mimeType: params.mimeType,
+              data: params.buffer.toString("base64"),
+            },
+          },
+          { text: params.userPrompt },
+        ],
+      },
+    ],
+    config: {
+      systemInstruction: params.systemInstruction,
+      responseMimeType: "application/json",
+      temperature: 0.1,
+      ...(params.useMinimalThinking
+        ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } }
+        : {}),
+      abortSignal: AbortSignal.timeout(MODEL_ATTEMPT_TIMEOUT_MS),
+    },
+  });
 }
 
 async function extractStructuredFromImage<T>(params: {
@@ -70,7 +123,6 @@ async function extractStructuredFromImage<T>(params: {
   mimeType: string;
   systemInstruction: string;
   userPrompt: string;
-  responseSchema: Schema;
   zodSchema: z.ZodType<T, z.ZodTypeDef, unknown>;
 }): Promise<{ data: T; modelUsed: string }> {
   const ai = getGeminiClient();
@@ -80,29 +132,33 @@ async function extractStructuredFromImage<T>(params: {
   for (let i = 0; i < models.length; i += 1) {
     const modelName = models[i];
     try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                inlineData: {
-                  mimeType: params.mimeType,
-                  data: params.buffer.toString("base64"),
-                },
-              },
-              { text: params.userPrompt },
-            ],
-          },
-        ],
-        config: {
+      let response;
+      try {
+        response = await callModelOnce({
+          ai,
+          model: modelName,
+          buffer: params.buffer,
+          mimeType: params.mimeType,
           systemInstruction: params.systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: params.responseSchema,
-          temperature: 0.1,
-        },
-      });
+          userPrompt: params.userPrompt,
+          useMinimalThinking: true,
+        });
+      } catch (firstErr) {
+        const meta = extractErrorMeta(firstErr);
+        if (meta.status === 400 && /thinking/i.test(meta.message)) {
+          response = await callModelOnce({
+            ai,
+            model: modelName,
+            buffer: params.buffer,
+            mimeType: params.mimeType,
+            systemInstruction: params.systemInstruction,
+            userPrompt: params.userPrompt,
+            useMinimalThinking: false,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       const rawText = response.text;
       if (!rawText) {
@@ -134,10 +190,11 @@ async function extractStructuredFromImage<T>(params: {
       if (err instanceof AppError) throw err;
 
       lastErr = err;
+      const meta = extractErrorMeta(err);
       const hasNext = i < models.length - 1;
-      if (isModelNotFoundError(err) && hasNext) {
+      if (isRetryableModelError(err) && hasNext) {
         console.warn(
-          `[Gemini Service] Model "${modelName}" unavailable (404). Falling back to "${models[i + 1]}".`
+          `[Gemini Service] Model "${modelName}" failed (${meta.status || meta.name}). Falling back to "${models[i + 1]}".`
         );
         continue;
       }
@@ -145,12 +202,21 @@ async function extractStructuredFromImage<T>(params: {
     }
   }
 
-  const status =
-    typeof lastErr === "object" && lastErr !== null && "status" in lastErr
-      ? Number((lastErr as { status?: unknown }).status)
-      : undefined;
-  const message = lastErr instanceof Error ? lastErr.message : String(lastErr);
-  console.error("[Gemini Service Error]", message);
+  const { status, name, message } = extractErrorMeta(lastErr);
+  console.error("[Gemini Service Error]", name, status || "", message);
+
+  if (
+    name === "AbortError" ||
+    name === "TimeoutError" ||
+    /aborted|timeout/i.test(message)
+  ) {
+    throw new AppError(
+      504,
+      "GEMINI_TIMEOUT",
+      "AI request timed out. Please try again.",
+      "সার্ভার থেকে উত্তর আসতে বেশি সময় লাগছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    );
+  }
 
   if (status === 429 || /429|quota|rate limit/i.test(message)) {
     throw new AppError(
@@ -178,7 +244,6 @@ export async function decodePrescriptionImage(
     mimeType,
     systemInstruction: PRESCRIPTION_SYSTEM_INSTRUCTION,
     userPrompt: PRESCRIPTION_USER_PROMPT,
-    responseSchema: prescriptionGeminiSchema,
     zodSchema: RawPrescriptionExtractionSchema,
   });
 
@@ -194,7 +259,6 @@ export async function decodeLabReportImage(
     mimeType,
     systemInstruction: LAB_REPORT_SYSTEM_INSTRUCTION,
     userPrompt: LAB_REPORT_USER_PROMPT,
-    responseSchema: labReportGeminiSchema,
     zodSchema: RawLabReportExtractionSchema,
   });
 
